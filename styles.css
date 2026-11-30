@@ -180,6 +180,10 @@ label.sort select { width: auto; }
 
 .offline { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 14px; }
 
+body.signed-out .tabs, body.signed-out .month-nav { display: none; }
+body:not(.cloud) .only-cloud { display: none; }
+.sign-in { max-width: 420px; margin: 24px auto 0; width: 100%; }
+
 .details-btn { font-size: 13px; margin-top: 8px; }
 .card-head .details-btn { margin-top: 0; }
 .calc-wrap { margin-top: 10px; }

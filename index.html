@@ -15,6 +15,7 @@
       <button id="nextMonth" class="icon" aria-label="Next month">›</button>
       <button id="thisMonth" class="ghost small">This month</button>
       <button class="small" data-action="save-month" title="Download this month's numbers as a JSON file">Save month</button>
+      <button class="small ghost only-cloud" data-action="sign-out">Sign out</button>
     </div>
   </header>
 
@@ -28,6 +29,8 @@
   <main id="app"></main>
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -51,8 +51,35 @@ function blankState() {
     income: [],          // monthly: {id, description, amount, start:'YYYY-MM', end:'YYYY-MM'|null}
   };
 }
-// Data lives in budget-data.json, served by server.js. This browser keeps a copy only as a
-// fallback for when the app is opened without the server (e.g. by double-clicking index.html).
+// Where data is kept:
+// - Supabase, when config.js has a project URL and key (the hosted app, and locally too, so
+//   there is only ever one copy). Each signed-in user has one row in the `budgets` table.
+// - Otherwise budget-data.json, served by server.js. This browser keeps a copy only as a
+//   fallback for when the app is opened without the server (e.g. by double-clicking index.html).
+const CONFIG = window.BUDGET_CONFIG || {};
+const supa = CONFIG.supabaseUrl && CONFIG.supabaseKey && window.supabase
+  ? window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey) : null;
+
+async function loadSupabase() {
+  const { data: { session } } = await supa.auth.getSession();
+  if (!session) { view.signedOut = true; return blankState(); }
+  view.signedOut = false;
+  view.userId = session.user.id;
+  const { data: row, error } = await supa.from('budgets').select('data').eq('user_id', view.userId).maybeSingle();
+  if (error) throw error;
+  if (row) return migrate({ ...blankState(), ...row.data });
+  // First sign-in: bring over the data from the local save file, if this is running on it.
+  let first = null;
+  try {
+    const res = await fetch('api/data', { cache: 'no-store' });
+    if (res.ok) first = migrate({ ...blankState(), ...await res.json() });
+  } catch {}
+  state = first || blankState();
+  save();
+  if (first) toast('Your budget-data.json was copied into Supabase');
+  return state;
+}
+
 function loadLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -61,6 +88,7 @@ function loadLocal() {
   return null;
 }
 async function load() {
+  if (supa) return loadSupabase();
   try {
     const res = await fetch('/api/data', { cache: 'no-store' });
     if (res.ok) return migrate({ ...blankState(), ...await res.json() });
@@ -92,6 +120,14 @@ function migrate(s) {
 }
 let saving = Promise.resolve();
 function save() {
+  if (supa) {
+    if (view.signedOut) return;
+    const data = JSON.parse(JSON.stringify(state));
+    saving = saving.then(() => supa.from('budgets').upsert({ user_id: view.userId, data }))
+      .then(({ error }) => { if (error) throw error; })
+      .catch(e => { console.warn(e); toast(`Could not save: ${e.message}`); });
+    return;
+  }
   const json = JSON.stringify(state);
   try { localStorage.setItem(STORAGE_KEY, json); } catch {}
   if (view.offline) return;
@@ -553,7 +589,22 @@ function renderSettings() {
     </section>`;
 }
 
+function renderSignIn() {
+  return `<section class="card sign-in">
+    <h2>Sign in</h2>
+    <p class="muted" style="margin-top:0">Your budget is private. Sign in to see it.</p>
+    <form id="signInForm" class="grid-form" autocomplete="on">
+      <label class="wide">Email<input name="email" type="email" autocomplete="username" required></label>
+      <label class="wide">Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary wide" type="submit">Sign in</button>
+    </form>
+  </section>`;
+}
+
 function render() {
+  document.body.classList.toggle('signed-out', !!view.signedOut);
+  document.body.classList.toggle('cloud', !!supa);
+  if (view.signedOut) { $('#app').innerHTML = renderSignIn(); return; }
   $('#monthLabel').textContent = monthLabel(view.month);
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === view.tab)));
   const views = { overview: renderOverview, expenses: renderExpenses, owed: renderOwed, settings: renderSettings };
@@ -671,6 +722,11 @@ const actions = {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
   'cancel-edit': () => { view.editing = null; render(); },
+  'sign-out': async () => {
+    await saving;
+    await supa.auth.signOut();
+    state = blankState(); view.signedOut = true; render();
+  },
   'toggle-detail': el => {
     const k = el.dataset.key;
     view.openDetails.has(k) ? view.openDetails.delete(k) : view.openDetails.add(k);
@@ -785,7 +841,19 @@ const forms = {
   },
 };
 
+async function signIn(f) {
+  const button = $('button[type=submit]', f);
+  button.disabled = true;
+  const { error } = await supa.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
+  button.disabled = false;
+  if (error) { toast(error.message); return; }
+  $('#app').innerHTML = '<p class="empty">Loading…</p>';
+  state = await load();
+  render();
+}
+
 document.addEventListener('submit', e => {
+  if (e.target.id === 'signInForm') { e.preventDefault(); signIn(e.target); return; }
   const handler = forms[e.target.id];
   if (!handler) return;
   e.preventDefault();
@@ -851,6 +919,7 @@ document.addEventListener('keydown', e => {
 
 (async () => {
   $('#app').innerHTML = '<p class="empty">Loading…</p>';
-  state = await load();
+  try { state = await load(); }
+  catch (e) { console.warn(e); $('#app').innerHTML = `<p class="offline">Could not load your budget: ${esc(e.message)}</p>`; return; }
   render();
 })();

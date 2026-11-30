@@ -10,7 +10,7 @@ const ROOT = __dirname;
 const DATA = path.join(ROOT, 'budget-data.json');
 const BACKUPS = path.join(ROOT, 'backups');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
-const STATIC = new Set(['/index.html', '/app.js', '/styles.css']);
+const STATIC = new Set(['/index.html', '/app.js', '/styles.css', '/config.js']);
 
 const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 
