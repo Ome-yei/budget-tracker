@@ -6,6 +6,7 @@ const DEFAULT_CATEGORIES = ['Housing', 'Utilities', 'Groceries', 'Dining', 'Tran
   'Phone & Internet', 'Health', 'Shopping', 'Entertainment', 'Other'];
 
 const $ = (sel, root = document) => root.querySelector(sel);
+const ICON_X = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -406,7 +407,7 @@ function payerRowHtml(s = {}) {
     <select name="rule" aria-label="Their share">${RULES.map(([v, t]) => `<option value="${v}"${s.rule === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
     <input name="ruleValue" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$ amount" aria-label="Fixed amount"
       value="${s.rule === 'amount' ? (s.value / 100).toFixed(2) : ''}"${s.rule === 'amount' ? '' : ' hidden'}>
-    <button type="button" class="icon ghost danger" data-action="remove-payer" aria-label="Remove">×</button>
+    <button type="button" class="icon ghost danger" data-action="remove-payer" aria-label="Remove">${ICON_X}</button>
   </div>`;
 }
 
@@ -439,7 +440,7 @@ function renderExpenses() {
   const formDate = ed ? (isMonthly ? `${ed.start}-${pad(ed.day || 1)}` : ed.date) : defaultDate();
   const formAmount = ed ? (repeat === 'variable' ? billAmount(ed, m) : ed.amount) : null;
   const cards = state.recurring.filter(r => r.category === 'Credit cards' && r.id !== ed?.id);
-  const list = items.length ? `<ul class="list">${items.map(e => {
+  const list = items.length ? `<ul class="list expense-list">${items.map(e => {
     const others = splitTotal(e.splits);
     const who = (e.splits || []).map(s => `${esc(personName(s.personId))} ${money(s.amount)}`).join(', ')
       + (e.paidTo ? `${e.splits?.length ? ' · ' : ''}paid to ${esc(personName(e.paidTo))}` : '');
@@ -455,7 +456,7 @@ function renderExpenses() {
       <div class="actions">
         <button class="small ghost" data-action="edit" data-kind="${e.kind}" data-id="${e.id}">Edit</button>
         ${e.kind === 'monthly' && e.end !== m ? `<button class="small ghost" data-action="end-recurring" data-id="${e.id}" title="Stop repeating after this month">Stop</button>` : ''}
-        <button class="icon ghost danger" data-action="${e.kind === 'monthly' ? 'delete-recurring' : 'delete-expense'}" data-id="${e.id}" aria-label="Delete">×</button>
+        <button class="icon ghost danger" data-action="${e.kind === 'monthly' ? 'delete-recurring' : 'delete-expense'}" data-id="${e.id}" aria-label="Delete">${ICON_X}</button>
       </div>
     </li>`;
   }).join('')}</ul>` : `<p class="empty">No expenses for ${monthLabel(m)} yet.</p>`;
@@ -522,7 +523,7 @@ function renderOwed() {
       <h4>Billed in ${monthLabel(m, true)}</h4>
       ${p.items.length ? `<ul class="list">${p.items.map(i => `<li><div class="main">${esc(i.description)}<div class="meta">${dayLabel(i.date)}</div></div><div class="amount${i.amount < 0 ? ' good-text' : ''}">${i.amount < 0 ? `−${money(-i.amount)}` : money(i.amount)}</div></li>`).join('')}</ul>` : '<p class="muted">Nothing this month.</p>'}
       <h4>Payments in ${monthLabel(m, true)}</h4>
-      ${p.pays.length ? `<ul class="list">${p.pays.map(x => `<li><div class="main">${dayLabel(x.date)}${x.note ? ` · ${esc(x.note)}` : ''}</div><div class="amount good-text">${money(x.amount)}</div><button class="icon ghost danger" data-action="delete-payment" data-id="${x.id}" aria-label="Delete payment">×</button></li>`).join('')}</ul>` : '<p class="muted">No payments yet.</p>'}
+      ${p.pays.length ? `<ul class="list">${p.pays.map(x => `<li><div class="main">${dayLabel(x.date)}${x.note ? ` · ${esc(x.note)}` : ''}</div><div class="amount good-text">${money(x.amount)}</div><button class="icon ghost danger" data-action="delete-payment" data-id="${x.id}" aria-label="Delete payment">${ICON_X}</button></li>`).join('')}</ul>` : '<p class="muted">No payments yet.</p>'}
       <div class="foot"><button class="small ghost danger" data-action="delete-person" data-id="${p.id}">Remove ${esc(p.name)}</button></div>` : ''}
     </article>`;
   }).join('');
@@ -557,11 +558,11 @@ function renderSettings() {
         <li><div class="main"><div class="title">${esc(i.description)}</div>
           <div class="meta">since ${monthLabel(i.start, true)}${i.end ? ` · ended ${monthLabel(i.end, true)}` : ''}</div></div>
           <div class="amount">${money(i.amount)}</div>
-          <button class="icon ghost danger" data-action="delete-income" data-id="${i.id}" aria-label="Delete income">×</button></li>`).join('')}</ul>`
+          <button class="icon ghost danger" data-action="delete-income" data-id="${i.id}" aria-label="Delete income">${ICON_X}</button></li>`).join('')}</ul>`
         : '<p class="muted" style="margin-top:0">Add your monthly pay to see how much is left over each month.</p>'}
       <form id="incomeForm" class="inline-form" style="margin-top:12px" autocomplete="off">
         <input name="description" placeholder="e.g. Paycheck" required>
-        <input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Amount per month" required>
+        <input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Per month" required>
         <button type="submit">Add</button>
       </form>
     </section>
@@ -570,7 +571,7 @@ function renderSettings() {
       <table class="cats">${state.categories.map((c, i) => `
         <tr><td>${esc(c.name)}</td>
           <td><input type="number" min="0" step="1" inputmode="decimal" value="${c.budget / 100 || ''}" placeholder="0" data-budget="${i}" aria-label="${esc(c.name)} budget"></td>
-          <td>${used.has(c.name) ? '' : `<button class="icon ghost danger" data-action="delete-category" data-index="${i}" aria-label="Delete category">×</button>`}</td></tr>`).join('')}
+          <td>${used.has(c.name) ? '' : `<button class="icon ghost danger" data-action="delete-category" data-index="${i}" aria-label="Delete category">${ICON_X}</button>`}</td></tr>`).join('')}
       </table>
       <form id="categoryForm" class="inline-form" style="margin-top:12px" autocomplete="off">
         <input name="name" placeholder="New category" required>
