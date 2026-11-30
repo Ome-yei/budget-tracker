@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Budget Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Budget Tracker</h1>
+    <div class="month-nav">
+      <button id="prevMonth" class="icon" aria-label="Previous month">‹</button>
+      <span id="monthLabel"></span>
+      <button id="nextMonth" class="icon" aria-label="Next month">›</button>
+      <button id="thisMonth" class="ghost small">This month</button>
+      <button class="small" data-action="save-month" title="Download this month's numbers as a JSON file">Save month</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="overview" role="tab">Overview</button>
+    <button data-tab="expenses" role="tab">Expenses</button>
+    <button data-tab="owed" role="tab">Owed to me</button>
+    <button data-tab="settings" role="tab">Settings</button>
+  </nav>
+
+  <main id="app"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

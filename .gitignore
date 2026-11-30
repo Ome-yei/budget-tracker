@@ -1,0 +1,13 @@
+# Personal budget data: never commit (the repository is public)
+budget-data.json
+budget-data.json.tmp
+backups/
+saved-months/
+my-budget.json
+*.json
+!package.json
+
+# Local tooling
+.claude/
+.DS_Store
+node_modules/
